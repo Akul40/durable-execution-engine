@@ -1,0 +1,158 @@
+Assignment 1: Building a Native Durable Execution Engine
+
+PROMPT 1: Initial Project Setup
+---
+I need to build a Durable Execution Engine in Java. This should be a library that allows developers to write normal Java code (using loops, conditionals, and standard concurrency) that becomes durable when wrapped in the engine. The engine should:
+1. Use a step primitive that checkpoints results to a database
+2. Support memoization (skip completed steps on restart)
+3. Track sequence numbers for loops and conditionals
+4. Support parallel execution with thread-safe database operations
+5. Use SQLite as the persistence layer
+6. Include an Employee Onboarding workflow example
+7. Have a CLI tool for crash simulation and resume
+
+Please create the project structure with Maven, including all necessary dependencies.
+
+---
+
+PROMPT 2: Core Engine Implementation
+---
+Implement the core engine components:
+1. Context class that tracks workflow ID and sequence counter
+2. PersistenceLayer class with thread-safe SQLite operations
+3. Engine class with a generic step() method that:
+   - Checks database for cached results (memoization)
+   - Executes the step if not cached
+   - Persists results to database
+   - Handles failures and retries
+4. Support for parallel step execution using CompletableFuture
+5. Handle SQLITE_BUSY errors with retry logic
+
+---
+
+PROMPT 3: Sequence Management and Logical Clock
+---
+The engine needs to track steps even when they share the same ID (e.g., in loops). Implement:
+1. Atomic sequence counter in Context
+2. Step key generation combining step_id and sequence
+3. Database schema that stores workflow_id, step_key, sequence, status, and serialized output
+4. Ensure each step invocation gets a unique sequence number
+
+---
+
+PROMPT 4: Employee Onboarding Workflow
+---
+Create an example workflow demonstrating:
+1. Step 1: Create Record (Sequential)
+2. Step 2 & 3: Provision Laptop & Access (Parallel)
+3. Step 4: Send Welcome Email (Sequential)
+The workflow should use the engine's step() method and demonstrate both sequential and parallel execution.
+
+---
+
+PROMPT 5: CLI Application with Crash Simulation
+---
+Create a CLI application that:
+1. Starts a workflow
+2. Allows simulating crashes at specific points (exit the application)
+3. Can resume workflows on restart (proving durability)
+4. Shows that completed steps are skipped on resume
+5. Saves workflow ID to a file for resumption
+
+---
+
+PROMPT 6: Automatic Step ID Generation (Bonus)
+---
+Implement automatic step ID generation by inspecting the stack trace:
+1. Add an overloaded step() method that doesn't require a step ID
+2. Use Thread.currentThread().getStackTrace() to get the calling method
+3. Generate a unique ID from class name, method name, and line number
+4. Fallback to timestamp-based ID if stack trace inspection fails
+
+---
+
+PROMPT 7: Thread Safety and Concurrency
+---
+Ensure thread safety for:
+1. Database writes during parallel step execution
+2. Handle SQLITE_BUSY errors with exponential backoff retry
+3. Use ReentrantLock to synchronize database operations
+4. Mark steps as IN_PROGRESS before execution to handle zombie steps
+5. Test concurrent writes to verify thread safety
+
+---
+
+PROMPT 8: Documentation
+---
+Create comprehensive documentation including:
+1. README.md explaining:
+   - Architecture and core components
+   - How sequence tracking handles loops
+   - Thread safety mechanisms
+   - How zombie step problem is handled
+   - Usage examples
+   - Building and running instructions
+2. Prompts.txt with all prompts used
+
+---
+
+ADDITIONAL PROMPTS USED:
+
+PROMPT 9: Fix Import Issues
+---
+Fix missing imports in Engine.java, specifically add Optional import for the memoization check.
+
+---
+
+PROMPT 10: Improve Type Safety
+---
+The deserialization currently uses Object.class. While this works, consider if we can improve type safety. For now, keep it simple but document the limitation.
+
+---
+
+PROMPT 11: Error Handling
+---
+Ensure proper error handling:
+1. StepExecutionException for step failures
+2. Persist errors to database
+3. Rethrow errors on resume if step previously failed
+4. Handle database connection errors gracefully
+
+---
+
+PROMPT 12: Database Schema Optimization
+---
+Create proper indexes on the steps table:
+- Index on (workflow_id, step_key) for faster lookups
+- Primary key on (workflow_id, step_key, sequence) for uniqueness
+
+---
+
+PROMPT 13: Workflow ID Persistence
+---
+Implement workflow ID persistence to a file so that:
+1. Workflows can be resumed across application restarts
+2. CLI can load existing workflow context
+3. Users can test durability by killing and restarting the app
+
+---
+
+PROMPT 14: CLI User Experience
+---
+Improve CLI with:
+1. Clear menu options
+2. Informative output showing which steps are being executed
+3. Clear indication when steps are skipped (memoization)
+4. Visual separation between workflow runs
+
+---
+
+PROMPT 15: Testing and Validation
+---
+Ensure the implementation:
+1. Actually skips completed steps on restart (correctness)
+2. Handles parallel writes correctly (concurrency)
+3. Uses idiomatic Java code (cleanliness)
+4. Handles zombie steps (resilience)
+5. Works with loops and conditionals (sequence tracking)
+
